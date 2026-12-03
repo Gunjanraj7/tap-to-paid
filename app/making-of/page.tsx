@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TextLink } from "@/components/ui/text-link";
+import { TokenSpecimen } from "@/components/ui/token-specimen";
 
 export const metadata: Metadata = {
   title: "Making of",
@@ -51,6 +52,11 @@ export default function MakingOfPage() {
         <p className="mt-16">
           <TextLink href="/">Back to the story</TextLink>
         </p>
+
+        {/* Live design tokens; becomes part of the "Design" section in Phase 6. */}
+        <div className="mt-section">
+          <TokenSpecimen />
+        </div>
       </div>
     </main>
   );
