@@ -56,15 +56,27 @@ export function p(
 export type NodeId =
   "you" | "app" | "yourBank" | "network" | "chaiwalaBank" | "chaiwala" | "rbi";
 
+export type NodeInfo = {
+  /** Full name, used in running text such as the cast list. */
+  label: string;
+  /** Short name drawn on the diagram, where a 360px screen leaves ~80px. */
+  diagramLabel: string;
+  diagramSublabel?: string;
+};
+
 /** Generic labels only: no brands, per the project's branding rule. */
-export const nodes: Record<NodeId, { label: string }> = {
-  you: { label: "You" },
-  app: { label: "Your UPI app" },
-  yourBank: { label: "Your bank" },
-  network: { label: "UPI network (run by NPCI)" },
-  chaiwalaBank: { label: "Chaiwala’s bank" },
-  chaiwala: { label: "Chaiwala" },
-  rbi: { label: "Reserve Bank of India" },
+export const nodes: Record<NodeId, NodeInfo> = {
+  you: { label: "You", diagramLabel: "You" },
+  app: { label: "Your UPI app", diagramLabel: "Your app" },
+  yourBank: { label: "Your bank", diagramLabel: "Your bank" },
+  network: {
+    label: "UPI network (run by NPCI)",
+    diagramLabel: "UPI network",
+    diagramSublabel: "run by NPCI",
+  },
+  chaiwalaBank: { label: "Chaiwala’s bank", diagramLabel: "Chaiwala’s bank" },
+  chaiwala: { label: "Chaiwala", diagramLabel: "Chai stall" },
+  rbi: { label: "Reserve Bank of India", diagramLabel: "RBI" },
 };
 
 export type PacketKind =
@@ -88,15 +100,22 @@ export type Hop = {
 /** A balance counter animating from one value to another (rupees). */
 export type Balance = { from: number; to: number };
 
+export type BadgeKind = "paid" | "declined" | "pending";
+
+/** A status tag pinned to a node. Always icon + text, never colour alone. */
+export type Badge = { at: NodeId; kind: BadgeKind; text: string };
+
 export type DiagramState = {
   visible: readonly NodeId[];
   /** Highlighted nodes; a subset of `visible`. */
   active: readonly NodeId[];
   hops: readonly Hop[];
   balances: { you: Balance; chaiwala: Balance };
+  /** Where the packet rests when the chapter has no hops. */
+  packetAt?: NodeId;
   /** Short text shown on the diagram, e.g. the decoded UPI ID. */
   callout?: string;
-  outcome?: "paid" | "declined" | "pending";
+  badges?: readonly Badge[];
   /** aria-label for the diagram at this step: the diagram is decorative-plus. */
   summary: string;
 };
@@ -124,6 +143,23 @@ const PLAYERS: readonly NodeId[] = [
   "chaiwalaBank",
 ];
 const EVERYONE: readonly NodeId[] = [...PLAYERS, "chaiwala"];
+
+// Hops reused by the what-if scenarios, so a failure replays the same route.
+const PIN_HOPS: readonly Hop[] = [
+  { from: "app", to: "network", carries: "pin", label: "Secure PIN block" },
+  {
+    from: "network",
+    to: "yourBank",
+    carries: "pin",
+    label: "Secure PIN block",
+  },
+];
+const CREDIT_HOP: Hop = {
+  from: "network",
+  to: "chaiwalaBank",
+  carries: "credit",
+  label: "Credit ₹20",
+};
 
 /* ------------------------------------------------------------------ */
 /* Chapters                                                            */
@@ -166,8 +202,8 @@ export type Scenario = {
   afterChapter: ChapterId;
   breaksAt: NodeId;
   outcome: "declined" | "pending";
-  /** Whether money left your account before the failure. */
-  debited: boolean;
+  /** The diagram frozen at the moment it breaks. */
+  diagram: DiagramState;
   body: readonly Paragraph[];
   sources: readonly SourceId[];
 };
@@ -214,6 +250,7 @@ export const story: readonly Chapter[] = [
       active: ["app"],
       hops: [],
       balances: BEFORE,
+      packetAt: "app",
       summary:
         "A phone pointed at the QR code on a chai stall, with a glowing ₹20 packet.",
     },
@@ -297,25 +334,25 @@ export const story: readonly Chapter[] = [
           from: "app",
           to: "network",
           carries: "lookup",
-          label: `Who is ${UPI_ID}?`,
+          label: "Who is this?",
         },
         {
           from: "network",
           to: "chaiwalaBank",
           carries: "lookup",
-          label: `Who is ${UPI_ID}?`,
+          label: "Who is this?",
         },
         {
           from: "chaiwalaBank",
           to: "network",
           carries: "name",
-          label: "Name from bank records",
+          label: "Verified name",
         },
         {
           from: "network",
           to: "app",
           carries: "name",
-          label: "Name from bank records",
+          label: "Verified name",
         },
       ],
       balances: BEFORE,
@@ -340,20 +377,7 @@ export const story: readonly Chapter[] = [
     diagram: {
       visible: EVERYONE,
       active: ["app", "network", "yourBank"],
-      hops: [
-        {
-          from: "app",
-          to: "network",
-          carries: "pin",
-          label: "Secure PIN block",
-        },
-        {
-          from: "network",
-          to: "yourBank",
-          carries: "pin",
-          label: "Secure PIN block",
-        },
-      ],
+      hops: PIN_HOPS,
       balances: BEFORE,
       summary:
         "Your PIN, locked inside a shield, travels from your app through the UPI network to your bank.",
@@ -404,14 +428,7 @@ export const story: readonly Chapter[] = [
     diagram: {
       visible: EVERYONE,
       active: ["network", "chaiwalaBank"],
-      hops: [
-        {
-          from: "network",
-          to: "chaiwalaBank",
-          carries: "credit",
-          label: "Credit ₹20",
-        },
-      ],
+      hops: [CREDIT_HOP],
       balances: {
         you: hold(YOU_END),
         chaiwala: { from: CHAIWALA_START, to: CHAIWALA_END },
@@ -450,7 +467,10 @@ export const story: readonly Chapter[] = [
         },
       ],
       balances: AFTER,
-      outcome: "paid",
+      badges: [
+        { at: "app", kind: "paid", text: "Paid" },
+        { at: "chaiwala", kind: "paid", text: "₹20 received" },
+      ],
       summary:
         "Both phones light up: yours shows Paid, and the stall’s speaker announces ₹20 received.",
     },
@@ -508,6 +528,7 @@ export const story: readonly Chapter[] = [
       active: PLAYERS,
       hops: [],
       balances: BEFORE,
+      packetAt: "app",
       summary:
         "The full journey replays at the speed you choose, with each step labelled.",
     },
@@ -530,7 +551,15 @@ export const story: readonly Chapter[] = [
         afterChapter: "pin",
         breaksAt: "yourBank",
         outcome: "declined",
-        debited: false,
+        diagram: {
+          visible: EVERYONE,
+          active: ["yourBank"],
+          hops: PIN_HOPS,
+          balances: BEFORE,
+          badges: [{ at: "yourBank", kind: "declined", text: "Wrong PIN" }],
+          summary:
+            "Your PIN reaches your bank, which rejects it. The payment stops there and your balance stays the same.",
+        },
         body: [
           p`Your bank checks the PIN and it doesn’t match, so the payment fails right there. No money leaves your account.`,
           p`Get it wrong several times and your bank may temporarily block UPI payments from your account. How many tries you get varies from bank to bank.`,
@@ -544,7 +573,15 @@ export const story: readonly Chapter[] = [
         afterChapter: "pin",
         breaksAt: "yourBank",
         outcome: "declined",
-        debited: false,
+        diagram: {
+          visible: EVERYONE,
+          active: ["yourBank"],
+          hops: PIN_HOPS,
+          balances: BEFORE,
+          badges: [{ at: "yourBank", kind: "declined", text: "Declined" }],
+          summary:
+            "Your PIN reaches your bank, but there isn’t ₹20 in the account. The payment is declined and nothing is debited.",
+        },
         body: [
           p`The PIN is right, but the account doesn’t have ₹20 in it. Your bank declines the payment and nothing is debited.`,
           p`The chaiwala’s bank is never asked to credit anything.`,
@@ -558,7 +595,20 @@ export const story: readonly Chapter[] = [
         afterChapter: "debit",
         breaksAt: "chaiwalaBank",
         outcome: "pending",
-        debited: true,
+        diagram: {
+          visible: EVERYONE,
+          active: ["chaiwalaBank", "app"],
+          hops: [CREDIT_HOP],
+          balances: {
+            you: hold(YOU_END),
+            chaiwala: hold(CHAIWALA_START),
+          },
+          badges: [
+            { at: "chaiwalaBank", kind: "pending", text: "No reply" },
+            { at: "app", kind: "pending", text: "Pending" },
+          ],
+          summary: `Your bank has already debited ₹20, but the chaiwala’s bank doesn’t reply to the credit request. Your app shows the payment as pending until it is completed or reversed.`,
+        },
         body: [
           p`Your bank has taken the ₹20, but the chaiwala’s bank doesn’t answer in time. Your app shows the payment as ${term("pending")}.`,
           p`UPI doesn’t just wait. It automatically asks the banks for the payment’s status, and they must either complete the credit or reverse the debit.`,
@@ -573,6 +623,7 @@ export const story: readonly Chapter[] = [
       active: PLAYERS,
       hops: [],
       balances: BEFORE,
+      packetAt: "app",
       summary:
         "The journey replays and stops at the point where the chosen failure happens.",
     },
@@ -645,7 +696,10 @@ export const story: readonly Chapter[] = [
       active: PLAYERS,
       hops: [],
       balances: AFTER,
-      outcome: "paid",
+      badges: [
+        { at: "app", kind: "paid", text: "Paid" },
+        { at: "chaiwala", kind: "paid", text: "₹20 received" },
+      ],
       summary:
         "A static summary map of the full journey: scan, who is this, PIN, debit, credit, paid.",
     },
@@ -703,16 +757,32 @@ export function getChapter(id: ChapterId): Chapter {
   if (new Set(ids).size !== ids.length) {
     throw new Error("lib/story.ts: duplicate chapter id");
   }
-  for (const chapter of story) {
-    if (chapter.diagram) {
-      const visible = new Set(chapter.diagram.visible);
-      for (const node of chapter.diagram.active) {
-        if (!visible.has(node)) {
-          throw new Error(
-            `lib/story.ts: "${chapter.id}" highlights hidden node "${node}"`,
-          );
-        }
+  // Everything a diagram points at must be on screen.
+  const checkDiagram = (where: string, d: DiagramState) => {
+    const visible = new Set(d.visible);
+    const used: [string, NodeId][] = [
+      ...d.active.map((n): [string, NodeId] => ["highlights", n]),
+      ...d.hops.flatMap((h): [string, NodeId][] => [
+        ["sends a packet from", h.from],
+        ["sends a packet to", h.to],
+      ]),
+      ...(d.badges ?? []).map((b): [string, NodeId] => ["badges", b.at]),
+      ...(d.packetAt
+        ? [["rests the packet on", d.packetAt] as [string, NodeId]]
+        : []),
+    ];
+    for (const [verb, node] of used) {
+      if (!visible.has(node)) {
+        throw new Error(
+          `lib/story.ts: "${where}" ${verb} hidden node "${node}"`,
+        );
       }
+    }
+  };
+  for (const chapter of story) {
+    if (chapter.diagram) checkDiagram(chapter.id, chapter.diagram);
+    if (chapter.kind === "whatIf") {
+      chapter.scenarios.forEach((s) => checkDiagram(s.id, s.diagram));
     }
     if (chapter.kind === "replay") chapter.steps.forEach(getChapter);
     if (chapter.kind === "whatIf") {

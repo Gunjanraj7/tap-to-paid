@@ -42,6 +42,7 @@ const pairs = [
   ["accent", "ink", GRAPHIC, "orange packet on ink"],
   ["network", "accent", GRAPHIC, "focus ring on orange"],
   ["network", "paper", GRAPHIC, "focus ring on paper"],
+  ["paper", "network", GRAPHIC, "hub marks on the network node"],
 ];
 
 function luminance(hex) {

@@ -1,5 +1,12 @@
 import { CircleX, Clock } from "lucide-react";
-import { getChapter, nodes, type Chapter, type Scenario } from "@/lib/story";
+import { Diagram } from "@/components/diagram/diagram";
+import {
+  getChapter,
+  nodes,
+  type Chapter,
+  type DiagramState,
+  type Scenario,
+} from "@/lib/story";
 import { RichText } from "./rich-text";
 import { SourcesList } from "./sources-list";
 
@@ -39,6 +46,10 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
           </p>
         ))}
       </div>
+
+      {chapter.diagram && (
+        <StepFigure id={`diagram-${chapter.id}`} state={chapter.diagram} />
+      )}
 
       {chapter.kind === "cast" && (
         <dl className="mt-10 grid max-w-measure gap-6">
@@ -118,17 +129,23 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
       )}
 
       {chapter.kind === "sources" && <SourcesList />}
-
-      {chapter.diagram && (
-        <p className="mt-10 max-w-measure border-l-2 border-network pl-4 text-sm text-ink-muted">
-          <span className="font-mono text-xs tracking-widest uppercase">
-            Diagram (Phase 3)
-          </span>
-          <br />
-          {chapter.diagram.summary}
-        </p>
-      )}
     </section>
+  );
+}
+
+// Until Phase 4 makes the diagram sticky, each step shows its static
+// diagram inline, with the step summary as a visible caption. The SVG is
+// labelled by that caption rather than repeating it in aria-label, so a
+// screen reader hears it once.
+function StepFigure({ id, state }: { id: string; state: DiagramState }) {
+  const captionId = `${id}-caption`;
+  return (
+    <figure className="mt-10 max-w-[34rem]">
+      <Diagram state={state} labelledBy={captionId} />
+      <figcaption id={captionId} className="mt-4 text-sm text-ink-muted">
+        {state.summary}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -161,6 +178,7 @@ function ScenarioReading({ scenario }: { scenario: Scenario }) {
           </p>
         ))}
       </div>
+      <StepFigure id={`diagram-${scenario.id}`} state={scenario.diagram} />
     </article>
   );
 }

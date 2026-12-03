@@ -6,9 +6,11 @@ Every technical claim in [`lib/story.ts`](../lib/story.ts) and [`lib/glossary.ts
 
 - **Verified:** the source says it directly.
 - **Simplified:** the meaning comes from the source, worded more plainly or combined from two verified facts.
-- **Flagged:** not stated in any NPCI/RBI document we could read. Needs the owner's decision (see below).
+- **Flagged:** not stated in any NPCI/RBI document we could read. Decided by the owner (see below).
 
-## Decisions needed from the owner
+## Owner decisions
+
+**4 December 2026:** the owner accepted option (a) for all six. The copy stays as it is: F1 keep the PIN story plus the UPI LITE sentence; F2 keep "the QR holds the UPI ID"; F3 keep the balance check; F4 keep the speaker sentence; F5 no statistic; F6 T+5 only.
 
 | #   | Issue                                                                                                                                                                                                                                                                                                       | Current copy                                                                                   | Options                                                                                                                                                                                 |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
