@@ -1,0 +1,169 @@
+@import "tailwindcss";
+
+/*
+ * DESIGN TOKENS
+ *
+ * Every variable in @theme is a real CSS custom property on :root AND
+ * generates Tailwind utilities (--color-paper -> bg-paper, text-paper, ...).
+ *
+ * Tailwind's default colour palette and type scale are switched off
+ * (`--color-*: initial`, `--text-*: initial`), so classes like bg-red-500 or
+ * text-3xl simply don't exist. That enforces "use tokens, never hex" by
+ * construction instead of by code review.
+ *
+ * `static`: by default Tailwind only emits variables that some utility uses.
+ * SVG diagram and Motion code will read tokens directly as var(--color-...),
+ * so every token is always emitted (costs well under 2 KB).
+ *
+ * Contrast of every text/graphic pairing is verified by `npm run check:contrast`.
+ */
+
+@theme static {
+  /* ---------- Colour ---------- */
+  --color-*: initial;
+
+  --color-paper: #f5efe3; /* page background: warm cream */
+  --color-paper-deep: #ece3d1; /* panels, cards */
+  --color-ink: #16130f; /* primary text, outlines */
+  --color-ink-muted: #5c554b; /* secondary text */
+  --color-rule: #d9cfbc; /* decorative hairlines only, never a control's sole boundary */
+
+  /*
+   * Two oranges on purpose. Bright `accent` is only 2.7:1 on paper, below
+   * the 3:1 needed for meaningful graphics and 4.5:1 for text. So it is used
+   * for FILLS that carry ink text or an ink outline (the ₹20 packet, highlights).
+   * `accent-ink` is the orange for text and thin strokes on paper.
+   */
+  --color-accent: #ff5a1f;
+  --color-accent-ink: #b23a06;
+
+  --color-network: #1e2e6e; /* deep ink-blue: network lines, focus ring */
+
+  /* What-if states. Always paired with an icon + text, never colour alone. */
+  --color-success: #1d7346;
+  --color-danger: #b3261e;
+  --color-pending: #8a5300;
+
+  /* ---------- Type scale ----------
+   * Fluid sizes: clamp(min at 360px, rem + vw, max at 1440px).
+   * The rem part keeps browser zoom working (pure vw text ignores zoom).
+   */
+  --text-*: initial;
+
+  --text-xs: 0.8125rem; /* 13px: eyebrows, labels */
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem; /* 15px: captions, footer */
+  --text-sm--line-height: 1.5;
+  --text-base: clamp(
+    1.0625rem,
+    1.021rem + 0.185vw,
+    1.1875rem
+  ); /* 17→19px body */
+  --text-base--line-height: 1.6;
+  --text-lg: clamp(1.1875rem, 1.083rem + 0.463vw, 1.5rem); /* 19→24px lead */
+  --text-lg--line-height: 1.5;
+
+  --text-display-md: clamp(1.75rem, 1.333rem + 1.852vw, 3rem); /* 28→48px */
+  --text-display-md--line-height: 1.05;
+  --text-display-md--letter-spacing: -0.015em;
+  --text-display-lg: clamp(
+    2.25rem,
+    1.5rem + 3.333vw,
+    4.5rem
+  ); /* 36→72px chapter titles */
+  --text-display-lg--line-height: 1;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-xl: clamp(2.75rem, 1.333rem + 6.296vw, 7rem); /* 44→112px */
+  --text-display-xl--line-height: 0.95;
+  --text-display-xl--letter-spacing: -0.025em;
+  --text-display-2xl: clamp(
+    3.5rem,
+    1.333rem + 9.63vw,
+    10rem
+  ); /* 56→160px hero */
+  --text-display-2xl--line-height: 0.9;
+  --text-display-2xl--letter-spacing: -0.03em;
+
+  /* ---------- Fonts (values mapped in @theme inline below) ---------- */
+  --font-*: initial;
+
+  /* ---------- Layout spacing ----------
+   * Tailwind's 4px spacing scale (p-4, gap-6...) stays as is; these add
+   * fluid layout values: p-gutter, py-section, gap-gutter...
+   */
+  --spacing-gutter: clamp(1.25rem, 0.5rem + 3.333vw, 3.5rem); /* 20→56px */
+  --spacing-section: clamp(5rem, 3rem + 8.889vw, 11rem); /* 80→176px */
+
+  --container-measure: 36rem; /* comfortable line length for story text */
+  --container-page: 90rem;
+
+  /* ---------- Shape ---------- */
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  /* ---------- Easing ----------
+   * Physical-feeling curves: fast start, soft landing. Mirrored in JS for
+   * Motion when the scroll engine is built (Phase 4).
+   */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* out-quint: UI responses */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* in-out-cubic: A→B travel */
+  --ease-emphasized: cubic-bezier(
+    0.16,
+    1,
+    0.3,
+    1
+  ); /* out-expo: big entrances */
+}
+
+/*
+ * next/font exposes each family as a CSS variable on <html>. `inline` makes
+ * the generated utilities reference those variables directly, so the
+ * font-* classes resolve wherever they are used.
+ */
+@theme inline {
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+/* Durations aren't a Tailwind theme namespace; use as duration-(--duration-base). */
+:root {
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 600ms;
+}
+
+@layer base {
+  html {
+    /* Dark mode is deferred (optional in spec); this stops browsers giving
+       a light page dark scrollbars or form controls. */
+    color-scheme: light;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-ink);
+  }
+
+  /* One visible focus style for every control (WCAG 2.4.7). Network blue is
+     ≥3:1 against both paper and the orange accent. */
+  :focus-visible {
+    outline: 3px solid var(--color-network);
+    outline-offset: 3px;
+  }
+}

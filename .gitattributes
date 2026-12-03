@@ -1,0 +1,6 @@
+# Keep LF everywhere (Prettier expects LF; Vercel builds on Linux),
+# regardless of a machine's core.autocrlf setting.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
