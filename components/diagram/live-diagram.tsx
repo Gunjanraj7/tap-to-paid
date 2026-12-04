@@ -50,6 +50,11 @@ type LiveDiagramProps = {
   step: Step;
   /** 0–1 through the current step, driven by scroll. */
   progress: MotionValue<number>;
+  /**
+   * Where progress comes from ("scroll", or a player). Part of the keys
+   * below, so switching source remounts the moving parts cleanly.
+   */
+  scene?: string;
   className?: string;
 };
 
@@ -68,6 +73,7 @@ const fade = { duration: duration.base, ease: ease.out };
 export function LiveDiagram({
   step,
   progress,
+  scene = "scroll",
   className = "",
 }: LiveDiagramProps) {
   const state = step.diagram;
@@ -122,7 +128,7 @@ export function LiveDiagram({
         {/* Keyed by step: a new step starts its routes and packet fresh
             rather than tweening from the previous step's positions. */}
         <LiveRoutes
-          key={`routes-${step.id}`}
+          key={`routes-${scene}-${step.id}`}
           routes={routes}
           progress={progress}
         />
@@ -139,7 +145,7 @@ export function LiveDiagram({
         ))}
 
         <LiveOverlay
-          key={`overlay-${step.id}`}
+          key={`overlay-${scene}-${step.id}`}
           state={state}
           routes={routes}
           progress={progress}

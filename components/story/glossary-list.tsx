@@ -1,7 +1,7 @@
 import { glossary, type GlossaryId } from "@/lib/glossary";
 
-// Anchor targets for the underlined terms in the story (Phase 2). In Phase 5
-// the same entries feed the glossary popovers.
+// The full glossary. The definition cards on underlined terms read the same
+// entries and link here ("More in the glossary").
 export function GlossaryList() {
   const ids = Object.keys(glossary) as GlossaryId[];
 

@@ -198,8 +198,11 @@ export type Scenario = {
   id: ScenarioId;
   label: string;
   title: string;
-  /** The journey replays through this chapter's hops, then breaks. */
-  afterChapter: ChapterId;
+  /**
+   * The replay step this scenario replaces: the what-if plays the payment up
+   * to this step, then the scenario's own diagram breaks in its place.
+   */
+  breaksDuring: ChapterId;
   breaksAt: NodeId;
   outcome: "declined" | "pending";
   /** The diagram frozen at the moment it breaks. */
@@ -548,7 +551,7 @@ export const story: readonly Chapter[] = [
         id: "wrongPin",
         label: "Wrong PIN",
         title: "Your bank rejects the PIN",
-        afterChapter: "pin",
+        breaksDuring: "pin",
         breaksAt: "yourBank",
         outcome: "declined",
         diagram: {
@@ -570,7 +573,7 @@ export const story: readonly Chapter[] = [
         id: "lowBalance",
         label: "Not enough balance",
         title: "Your bank can’t take ₹20",
-        afterChapter: "pin",
+        breaksDuring: "pin",
         breaksAt: "yourBank",
         outcome: "declined",
         diagram: {
@@ -592,7 +595,7 @@ export const story: readonly Chapter[] = [
         id: "noResponse",
         label: "Bank doesn’t respond",
         title: "The payment goes pending",
-        afterChapter: "debit",
+        breaksDuring: "credit",
         breaksAt: "chaiwalaBank",
         outcome: "pending",
         diagram: {
@@ -765,31 +768,57 @@ export type Step = {
   diagram: DiagramState;
 };
 
+function chapterStep(chapter: Chapter): Step | null {
+  return chapter.diagram
+    ? {
+        id: chapter.id,
+        chapterId: chapter.id,
+        navLabel: chapter.navLabel,
+        diagram: chapter.diagram,
+      }
+    : null;
+}
+
 /**
  * The scroll story's steps, in reading order: every chapter that has a
- * diagram, and each what-if scenario as a step of its own (so scrolling
- * through a scenario shows where that payment breaks). Derived, never typed
- * out, so it can't drift from the chapters.
+ * diagram. Derived, never typed out, so it can't drift from the chapters.
  */
-export const steps: readonly Step[] = story.flatMap((chapter): Step[] => {
-  if (!chapter.diagram) return [];
-  const own: Step = {
-    id: chapter.id,
-    chapterId: chapter.id,
-    navLabel: chapter.navLabel,
-    diagram: chapter.diagram,
-  };
-  if (chapter.kind !== "whatIf") return [own];
+export const steps: readonly Step[] = story.flatMap(
+  (c) => chapterStep(c) ?? [],
+);
+
+const replayChapter = story.find(
+  (c): c is Extract<Chapter, { kind: "replay" }> => c.kind === "replay",
+);
+
+/** The replay's timeline: the payment's main steps, in order. */
+export const replaySteps: readonly Step[] = (
+  replayChapter?.steps ?? []
+).flatMap((id) => chapterStep(getChapter(id)) ?? []);
+
+/** Every what-if replays from here: scan and lookup are the same for all. */
+const WHAT_IF_FROM: ChapterId = "pin";
+
+/**
+ * A what-if's timeline: the replay from the PIN step up to the step where
+ * this scenario breaks, then the scenario's own diagram in that step's place.
+ */
+export function scenarioSteps(scenario: Scenario): Step[] {
+  const ids = replaySteps.map((s) => s.id);
+  const before = replaySteps.slice(
+    ids.indexOf(WHAT_IF_FROM),
+    ids.indexOf(scenario.breaksDuring),
+  );
   return [
-    own,
-    ...chapter.scenarios.map((s) => ({
-      id: s.id,
-      chapterId: chapter.id,
-      navLabel: s.label,
-      diagram: s.diagram,
-    })),
+    ...before,
+    {
+      id: scenario.id,
+      chapterId: "whatIf",
+      navLabel: scenario.label,
+      diagram: scenario.diagram,
+    },
   ];
-});
+}
 
 export function stepIndex(id: StepId): number {
   const index = steps.findIndex((s) => s.id === id);
@@ -832,7 +861,15 @@ export function stepIndex(id: StepId): number {
     }
     if (chapter.kind === "replay") chapter.steps.forEach(getChapter);
     if (chapter.kind === "whatIf") {
-      chapter.scenarios.forEach((s) => getChapter(s.afterChapter));
+      // A scenario must break during a replay step at or after the PIN.
+      const ids = replaySteps.map((r) => r.id);
+      for (const sc of chapter.scenarios) {
+        if (ids.indexOf(sc.breaksDuring) < ids.indexOf(WHAT_IF_FROM)) {
+          throw new Error(
+            `lib/story.ts: scenario "${sc.id}" breaks during "${sc.breaksDuring}", which is not a replay step from "${WHAT_IF_FROM}" on`,
+          );
+        }
+      }
     }
     if (chapter.kind === "recap") {
       for (const q of chapter.quiz) {

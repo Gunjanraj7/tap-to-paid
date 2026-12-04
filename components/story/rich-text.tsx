@@ -1,11 +1,12 @@
+import { GlossaryTerm } from "@/components/interactive/glossary-term";
 import type { Paragraph } from "@/lib/story";
 
 type RichTextProps = {
   paragraph: Paragraph;
 };
 
-// Renders one paragraph of story copy. Glossary terms are plain anchor links
-// to the glossary list for now; Phase 5 swaps them for tap/hover popovers.
+// Renders one paragraph of story copy: plain text, glossary terms (with a
+// definition card) and monospace IDs.
 export function RichText({ paragraph }: RichTextProps) {
   return (
     <>
@@ -19,13 +20,9 @@ export function RichText({ paragraph }: RichTextProps) {
           );
         }
         return (
-          <a
-            key={i}
-            href={`#glossary-${inline.id}`}
-            className="underline decoration-ink-muted decoration-dotted decoration-2 underline-offset-4 hover:decoration-accent-ink"
-          >
+          <GlossaryTerm key={i} id={inline.id}>
             {inline.text}
-          </a>
+          </GlossaryTerm>
         );
       })}
     </>
