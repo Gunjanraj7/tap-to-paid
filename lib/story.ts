@@ -751,6 +751,52 @@ export function getChapter(id: ChapterId): Chapter {
   return chapter;
 }
 
+/* ------------------------------------------------------------------ */
+/* Scroll steps                                                        */
+/* ------------------------------------------------------------------ */
+
+export type StepId = ChapterId | ScenarioId;
+
+/** One stop of the scroll story: a block of text and the diagram beside it. */
+export type Step = {
+  id: StepId;
+  chapterId: ChapterId;
+  navLabel: string;
+  diagram: DiagramState;
+};
+
+/**
+ * The scroll story's steps, in reading order: every chapter that has a
+ * diagram, and each what-if scenario as a step of its own (so scrolling
+ * through a scenario shows where that payment breaks). Derived, never typed
+ * out, so it can't drift from the chapters.
+ */
+export const steps: readonly Step[] = story.flatMap((chapter): Step[] => {
+  if (!chapter.diagram) return [];
+  const own: Step = {
+    id: chapter.id,
+    chapterId: chapter.id,
+    navLabel: chapter.navLabel,
+    diagram: chapter.diagram,
+  };
+  if (chapter.kind !== "whatIf") return [own];
+  return [
+    own,
+    ...chapter.scenarios.map((s) => ({
+      id: s.id,
+      chapterId: chapter.id,
+      navLabel: s.label,
+      diagram: s.diagram,
+    })),
+  ];
+});
+
+export function stepIndex(id: StepId): number {
+  const index = steps.findIndex((s) => s.id === id);
+  if (index < 0) throw new Error(`lib/story.ts: no scroll step "${id}"`);
+  return index;
+}
+
 // Mistakes in the data fail the build instead of shipping a broken story.
 (function validateStory() {
   const ids = story.map((c) => c.id);

@@ -119,3 +119,39 @@ export function toPathData({ p0, c, p1 }: Curve): string {
 export function round(n: number): number {
   return Math.round(n * 100) / 100;
 }
+
+/*
+ * Even-speed travel. A Bézier's t is not distance: on a bent curve the packet
+ * would bunch up at the bend, and drift away from the route being drawn
+ * behind it (SVG pathLength is measured in distance). So travel is measured
+ * in distance too, via a small table of cumulative lengths.
+ */
+const SAMPLES = 32;
+
+/** Cumulative length at t = 0, 1/32, … 1. */
+export type LengthTable = readonly number[];
+
+export function lengthTable(curve: Curve): LengthTable {
+  const table = [0];
+  let prev = curve.p0;
+  let total = 0;
+  for (let i = 1; i <= SAMPLES; i++) {
+    const p = pointAt(curve, i / SAMPLES);
+    total += Math.hypot(p.x - prev.x, p.y - prev.y);
+    table.push(total);
+    prev = p;
+  }
+  return table;
+}
+
+/** The t that lies a `fraction` (0–1) of the way along the curve's length. */
+export function tAtFraction(table: LengthTable, fraction: number): number {
+  const total = table[SAMPLES] ?? 0;
+  const target = Math.min(1, Math.max(0, fraction)) * total;
+  let i = 1;
+  while (i < SAMPLES && (table[i] ?? 0) < target) i++;
+  const before = table[i - 1] ?? 0;
+  const after = table[i] ?? before;
+  const within = after > before ? (target - before) / (after - before) : 0;
+  return (i - 1 + within) / SAMPLES;
+}

@@ -1,32 +1,24 @@
-import { nodes, type DiagramState, type NodeId } from "@/lib/story";
-import {
-  BalancePill,
-  Callout,
-  Caption,
-  NodeLabel,
-  StatusBadge,
-} from "./annotations";
-import { angleAt, round, subCurve, toPathData, type Curve } from "./geometry";
+import type { DiagramState } from "@/lib/story";
+import { BalancePill, Callout, Caption, StatusBadge } from "./annotations";
+import { pointAt, round, subCurve, tAtFraction, toPathData } from "./geometry";
 import { NodeGlyph } from "./glyphs";
+import { DASHED, HopArrow, NodeLabelFor, Roads, inDrawOrder } from "./layers";
 import {
   VIEWBOX,
   balanceLayout,
   calloutAnchor,
+  cameraOffset,
   captionAnchor,
-  edgeCurve,
-  edges,
-  journeyAt,
+  hopIndexAt,
+  hopProgressAt,
   layout,
-  type HopStatus,
+  routesFor,
 } from "./layout";
 import { Packet, type PacketGlyph } from "./packet";
 
 type DiagramProps = {
   state: DiagramState;
-  /**
-   * How far through the chapter's hops the packet is, 0–1. The static
-   * diagram defaults to the end of the step; Phase 4 drives it from scroll.
-   */
+  /** How far through the step's hops the packet is, 0–1 (default: the end). */
   progress?: number;
   /**
    * id of visible text that already describes this step (e.g. a
@@ -36,22 +28,12 @@ type DiagramProps = {
   className?: string;
 };
 
-// Back-to-front order, so the packet's route is drawn over the map's roads.
-const NODE_ORDER: readonly NodeId[] = [
-  "rbi",
-  "yourBank",
-  "chaiwalaBank",
-  "network",
-  "you",
-  "app",
-  "chaiwala",
-];
-
 /**
- * The whole diagram for one step, as a pure function of its state: the same
- * state always draws the same picture, with no hooks or effects. That makes
- * every step testable as a still image, and lets reduced-motion mode simply
- * show these stills.
+ * The diagram for one step as a still image: a pure function of its state,
+ * with no hooks or effects. Used for storyboard frames and, later, the
+ * reduced-motion mode. The scroll-driven version is LiveDiagram; both share
+ * the same layers, layout and timing rules, so a still at progress 0.4 matches
+ * the animation at 0.4.
  */
 export function Diagram({
   state,
@@ -61,31 +43,27 @@ export function Diagram({
 }: DiagramProps) {
   const visible = new Set(state.visible);
   const active = new Set(state.active);
-  const shown = NODE_ORDER.filter((id) => visible.has(id));
+  const shown = inDrawOrder(visible);
 
-  const journey =
-    state.hops.length > 0 ? journeyAt(state.hops, progress) : null;
-  const currentHop = journey ? state.hops[journey.hopIndex] : undefined;
+  const routes = routesFor(state.hops);
+  const n = routes.length;
+  const current = n > 0 ? hopIndexAt(n, progress) : -1;
+  const currentHop = state.hops[current];
 
   let packet: { x: number; y: number; kind: PacketGlyph } | null = null;
-  if (journey && currentHop) {
-    packet = { ...journey.packet, kind: currentHop.carries };
+  const currentRoute = routes[current];
+  if (currentRoute && currentHop) {
+    const s = hopProgressAt(n, progress, current);
+    const point = pointAt(
+      currentRoute.curve,
+      tAtFraction(currentRoute.table, s),
+    );
+    packet = { ...point, kind: currentHop.carries };
   } else if (state.packetAt) {
     packet = { ...layout[state.packetAt].rest, kind: "rest" };
   }
 
   const p = Math.min(1, Math.max(0, progress));
-  const balances = (["you", "chaiwala"] as const)
-    .filter((who) => visible.has(balanceLayout[who].at))
-    .map((who) => {
-      const { from, to } = state.balances[who];
-      return {
-        who,
-        // Whole rupees only: a counter mid-tick should never show paise.
-        value: Math.round(from + (to - from) * p),
-        delta: to - from,
-      };
-    });
 
   return (
     <svg
@@ -95,128 +73,91 @@ export function Diagram({
       aria-labelledby={labelledBy}
       className={`block h-auto w-full overflow-visible font-sans ${className}`}
     >
-      {/* The map's roads: faint, only between nodes that are on screen. */}
-      <g
-        className="fill-none stroke-rule"
-        strokeWidth={2}
-        strokeLinecap="round"
-      >
-        {edges
-          .filter((e) => e.base && visible.has(e.a) && visible.has(e.b))
-          .map((e) => (
-            <path key={`${e.a}-${e.b}`} d={toPathData(edgeCurve(e))} />
-          ))}
-      </g>
+      <g transform={`translate(0 ${cameraOffset(state.visible)})`}>
+        <Roads visible={visible} />
 
-      {/* Nodes. Inactive ones dim; active ones sit on a soft accent disc. */}
-      {shown.map((id) => {
-        const { center, clearance } = layout[id];
-        const isActive = active.has(id);
-        return (
-          <g key={id} transform={`translate(${center.x} ${center.y})`}>
-            {isActive && (
-              <circle
-                r={clearance + 2}
-                className="fill-accent"
-                opacity={0.14}
-              />
-            )}
-            <g opacity={isActive ? 1 : 0.45}>
-              <NodeGlyph id={id} />
+        {shown.map((id) => {
+          const { center, clearance } = layout[id];
+          const isActive = active.has(id);
+          return (
+            <g key={id} transform={`translate(${center.x} ${center.y})`}>
+              {isActive && (
+                <circle
+                  r={clearance + 2}
+                  className="fill-accent"
+                  opacity={0.14}
+                />
+              )}
+              <g opacity={isActive ? 1 : 0.45}>
+                <NodeGlyph id={id} />
+              </g>
             </g>
-          </g>
-        );
-      })}
+          );
+        })}
 
-      {journey?.curves.map((curve, i) => (
-        <HopPath
-          key={i}
-          curve={curve}
-          status={journey.status[i] ?? "upcoming"}
-          t={i === journey.hopIndex ? journey.hopT : 0}
-        />
-      ))}
+        {routes.map(({ curve, table }, i) => {
+          const s = hopProgressAt(n, progress, i);
+          return (
+            <g
+              key={i}
+              className="fill-none stroke-network"
+              strokeWidth={2}
+              strokeLinecap="round"
+            >
+              {s < 1 && <path d={toPathData(curve)} {...DASHED} />}
+              {s > 0 && s < 1 && (
+                <path
+                  d={toPathData(subCurve(curve, 0, tAtFraction(table, s)))}
+                />
+              )}
+              {s >= 1 && (
+                <>
+                  <path d={toPathData(curve)} />
+                  <HopArrow curve={curve} />
+                </>
+              )}
+            </g>
+          );
+        })}
 
-      {shown.map((id) => (
-        <NodeLabel
-          key={id}
-          at={layout[id].label}
-          label={nodes[id].diagramLabel}
-          sublabel={nodes[id].diagramSublabel}
-          active={active.has(id)}
-        />
-      ))}
+        {shown.map((id) => (
+          <NodeLabelFor key={id} id={id} active={active.has(id)} />
+        ))}
 
-      {balances.map(({ who, value, delta }) => (
-        <BalancePill
-          key={who}
-          at={balanceLayout[who].pill}
-          value={value}
-          delta={delta}
-          deltaSide={balanceLayout[who].deltaSide}
-        />
-      ))}
+        {(["you", "chaiwala"] as const)
+          .filter((who) => visible.has(balanceLayout[who].at))
+          .map((who) => {
+            const { from, to } = state.balances[who];
+            return (
+              <BalancePill
+                key={who}
+                at={balanceLayout[who].pill}
+                // Whole rupees only: a counter mid-tick never shows paise.
+                value={Math.round(from + (to - from) * p)}
+                delta={to - from}
+                deltaSide={balanceLayout[who].deltaSide}
+              />
+            );
+          })}
 
-      {state.badges?.map((b) => (
-        <StatusBadge
-          key={`${b.at}-${b.kind}`}
-          at={layout[b.at].badge}
-          kind={b.kind}
-          text={b.text}
-        />
-      ))}
-
-      {state.callout && <Callout at={calloutAnchor} text={state.callout} />}
-      {currentHop && <Caption at={captionAnchor} text={currentHop.label} />}
-
-      {packet && (
-        <g transform={`translate(${round(packet.x)} ${round(packet.y)})`}>
-          <Packet kind={packet.kind} />
-        </g>
-      )}
-    </svg>
-  );
-}
-
-/**
- * One leg of the route. Upcoming legs are dashed (the road ahead), finished
- * legs are solid with an arrowhead, and the current leg is solid up to the
- * packet. Phase 4 animates the same split with SVG pathLength.
- */
-function HopPath({
-  curve,
-  status,
-  t,
-}: {
-  curve: Curve;
-  status: HopStatus;
-  t: number;
-}) {
-  const end = curve.p1;
-  return (
-    <g
-      className="fill-none stroke-network"
-      strokeWidth={2}
-      strokeLinecap="round"
-    >
-      {status !== "done" && (
-        <path d={toPathData(curve)} strokeDasharray="2 5" opacity={0.6} />
-      )}
-      {status === "current" && t > 0 && (
-        <path d={toPathData(subCurve(curve, 0, t))} />
-      )}
-      {status === "done" && (
-        <>
-          <path d={toPathData(curve)} />
-          <path
-            d="M0 0L-7 -4L-7 4Z"
-            transform={`translate(${round(end.x)} ${round(end.y)}) rotate(${round(angleAt(curve, 1))})`}
-            className="fill-network"
-            strokeLinejoin="round"
-            strokeWidth={1}
+        {state.badges?.map((b) => (
+          <StatusBadge
+            key={`${b.at}-${b.kind}`}
+            at={layout[b.at].badge}
+            kind={b.kind}
+            text={b.text}
           />
-        </>
-      )}
-    </g>
+        ))}
+
+        {state.callout && <Callout at={calloutAnchor} text={state.callout} />}
+        {currentHop && <Caption at={captionAnchor} text={currentHop.label} />}
+
+        {packet && (
+          <g transform={`translate(${round(packet.x)} ${round(packet.y)})`}>
+            <Packet kind={packet.kind} />
+          </g>
+        )}
+      </g>
+    </svg>
   );
 }

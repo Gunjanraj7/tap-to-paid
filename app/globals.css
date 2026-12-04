@@ -160,6 +160,15 @@
     color: var(--color-ink);
   }
 
+  /* On phones the story's diagram is pinned over the top ~46% of the screen.
+     Scroll padding keeps keyboard focus and #anchor jumps below it, so a
+     focused link is never hidden behind the diagram (WCAG 2.4.11). */
+  @media (width < 64rem) {
+    html:has([data-scroll-story]) {
+      scroll-padding-top: calc(min(46svh, 26rem) + 1rem);
+    }
+  }
+
   /* One visible focus style for every control (WCAG 2.4.7). Network blue is
      ≥3:1 against both paper and the orange accent. */
   :focus-visible {

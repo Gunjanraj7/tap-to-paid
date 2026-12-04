@@ -51,6 +51,51 @@ export function NodeLabel({
   );
 }
 
+/** Shape of a balance pill, shared with the live (ticking) version. */
+export function balanceGeometry(
+  at: Point,
+  value: number,
+  deltaSide: "start" | "end",
+) {
+  // Width from the value's text: ₹1,240 and ₹1,220 are the same width in a
+  // monospace font, so a ticking counter never makes the pill jump.
+  const width = monoWidth(formatRupees(value)) + 14;
+  const height = 17;
+  return {
+    rect: {
+      x: at.x - width / 2,
+      y: at.y - height / 2,
+      width,
+      height,
+      rx: height / 2,
+    },
+    deltaX: deltaSide === "end" ? at.x + width / 2 + 5 : at.x - width / 2 - 5,
+    // Sits outside the pill: on its end side it starts there, and vice versa.
+    deltaAnchor: (deltaSide === "end" ? "start" : "end") as TextAnchor,
+  };
+}
+
+/** "−₹20" / "+₹20". The sign carries the meaning; colour only reinforces it. */
+export function deltaLabel(delta: number) {
+  return {
+    text: `${delta < 0 ? "−" : "+"}${formatRupees(Math.abs(delta))}`,
+    className: `font-mono ${delta < 0 ? "fill-accent-ink" : "fill-success"}`,
+  };
+}
+
+export const PILL_RECT_CLASS = "fill-paper-deep stroke-ink";
+export const PILL_TEXT = {
+  dy: "0.35em",
+  textAnchor: "middle",
+  fontSize: MONO_SIZE,
+  className: "fill-ink font-mono",
+} as const;
+export const DELTA_TEXT = {
+  dy: "0.35em",
+  fontSize: MONO_SIZE,
+  fontWeight: 500,
+} as const;
+
 export function BalancePill({
   at,
   value,
@@ -62,50 +107,23 @@ export function BalancePill({
   delta: number;
   deltaSide: "start" | "end";
 }) {
-  const text = formatRupees(value);
-  const width = monoWidth(text) + 14;
-  const height = 17;
-  const deltaText =
-    delta === 0
-      ? null
-      : `${delta < 0 ? "−" : "+"}${formatRupees(Math.abs(delta))}`;
-  const deltaX =
-    deltaSide === "end" ? at.x + width / 2 + 5 : at.x - width / 2 - 5;
-
+  const g = balanceGeometry(at, value, deltaSide);
+  const d = delta === 0 ? null : deltaLabel(delta);
   return (
     <g>
-      <rect
-        x={at.x - width / 2}
-        y={at.y - height / 2}
-        width={width}
-        height={height}
-        rx={height / 2}
-        className="fill-paper-deep stroke-ink"
-        strokeWidth={1}
-      />
-      <text
-        x={at.x}
-        y={at.y}
-        dy="0.35em"
-        textAnchor="middle"
-        fontSize={MONO_SIZE}
-        className="fill-ink font-mono"
-      >
-        {text}
+      <rect {...g.rect} className={PILL_RECT_CLASS} strokeWidth={1} />
+      <text x={at.x} y={at.y} {...PILL_TEXT}>
+        {formatRupees(value)}
       </text>
-      {deltaText && (
-        // The sign carries the meaning; colour only reinforces it.
+      {d && (
         <text
-          x={deltaX}
+          x={g.deltaX}
           y={at.y}
-          dy="0.35em"
-          // Sits outside the pill: on its end side it starts there, and vice versa.
-          textAnchor={deltaSide === "end" ? "start" : "end"}
-          fontSize={MONO_SIZE}
-          fontWeight={500}
-          className={`font-mono ${delta < 0 ? "fill-accent-ink" : "fill-success"}`}
+          textAnchor={g.deltaAnchor}
+          {...DELTA_TEXT}
+          className={d.className}
         >
-          {deltaText}
+          {d.text}
         </text>
       )}
     </g>

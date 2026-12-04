@@ -1,32 +1,45 @@
 import { CircleX, Clock } from "lucide-react";
-import { Diagram } from "@/components/diagram/diagram";
+import type { ReactNode } from "react";
 import {
   getChapter,
   nodes,
+  stepIndex,
   type Chapter,
   type DiagramState,
   type Scenario,
+  type StepId,
 } from "@/lib/story";
 import { RichText } from "./rich-text";
+import { StepBlock } from "./scroll-story";
 import { SourcesList } from "./sources-list";
 
-type ChapterReadingProps = {
+type ChapterBlockProps = {
   chapter: Chapter;
   index: number;
 };
 
-// Phase 2 reading view: every chapter as plain, real DOM text so the copy can
-// be reviewed at 360px and desktop. Phase 4 replaces the layout with the
-// sticky scrollytelling version; the data stays the same.
-export function ChapterReading({ chapter, index }: ChapterReadingProps) {
+/*
+ * Scroll room per step. A step whose packet travels gets most of a screen of
+ * scrolling to play it; a still step only needs room to read. Text sits at
+ * the top of its block, so it is already on screen when the step becomes
+ * active and the diagram changes.
+ */
+const MOVING_STEP = "min-h-[85svh] pt-14 pb-20 lg:min-h-svh lg:pt-24";
+const STILL_STEP = "pt-14 pb-20 lg:pt-24 lg:pb-32";
+
+function stepClass(diagram: DiagramState) {
+  return diagram.hops.length > 0 ? MOVING_STEP : STILL_STEP;
+}
+
+// One chapter as real DOM text. Chapters with a diagram are scroll steps:
+// the sticky diagram beside them follows their scroll progress. The what-if
+// chapter is several steps: its intro, then one per scenario.
+export function ChapterBlock({ chapter, index }: ChapterBlockProps) {
   const headingId = `chapter-${chapter.id}`;
   const Heading = chapter.kind === "hook" ? "h1" : "h2";
 
-  return (
-    <section
-      aria-labelledby={headingId}
-      className="border-t border-rule py-16 first:border-t-0 md:py-24"
-    >
+  const content = (
+    <>
       <p className="font-mono text-xs tracking-widest text-accent-ink uppercase">
         {String(index).padStart(2, "0")} · {chapter.navLabel}
       </p>
@@ -47,11 +60,58 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
         ))}
       </div>
 
-      {chapter.diagram && (
-        <StepFigure id={`diagram-${chapter.id}`} state={chapter.diagram} />
+      <ChapterExtras chapter={chapter} />
+    </>
+  );
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="border-t border-rule first:border-t-0"
+    >
+      {chapter.diagram ? (
+        <Step id={chapter.id} className={stepClass(chapter.diagram)}>
+          {content}
+        </Step>
+      ) : (
+        <div className="py-16 md:py-24">{content}</div>
       )}
 
-      {chapter.kind === "cast" && (
+      {chapter.kind === "whatIf" &&
+        chapter.scenarios.map((scenario) => (
+          <Step
+            key={scenario.id}
+            id={scenario.id}
+            className={stepClass(scenario.diagram)}
+          >
+            <ScenarioText scenario={scenario} />
+          </Step>
+        ))}
+    </section>
+  );
+}
+
+function Step({
+  id,
+  className,
+  children,
+}: {
+  id: StepId;
+  className: string;
+  children: ReactNode;
+}) {
+  return (
+    <StepBlock index={stepIndex(id)} className={className}>
+      {children}
+    </StepBlock>
+  );
+}
+
+/** The parts only some kinds of chapter have. */
+function ChapterExtras({ chapter }: { chapter: Chapter }) {
+  switch (chapter.kind) {
+    case "cast":
+      return (
         <dl className="mt-10 grid max-w-measure gap-6">
           {chapter.cast.map(({ node, role }) => (
             <div key={node} className="grid gap-1">
@@ -64,9 +124,10 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
             </div>
           ))}
         </dl>
-      )}
+      );
 
-      {chapter.kind === "replay" && (
+    case "replay":
+      return (
         <ol className="mt-10 flex max-w-measure flex-wrap gap-2">
           {chapter.steps.map((id, i) => (
             <li
@@ -77,17 +138,10 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
             </li>
           ))}
         </ol>
-      )}
+      );
 
-      {chapter.kind === "whatIf" && (
-        <div className="mt-10 grid max-w-measure gap-10">
-          {chapter.scenarios.map((scenario) => (
-            <ScenarioReading key={scenario.id} scenario={scenario} />
-          ))}
-        </div>
-      )}
-
-      {chapter.kind === "recap" && (
+    case "recap":
+      return (
         <>
           <ol className="mt-10 grid max-w-measure list-decimal gap-3 pl-6">
             {chapter.steps.map((step, i) => (
@@ -126,30 +180,17 @@ export function ChapterReading({ chapter, index }: ChapterReadingProps) {
             ))}
           </div>
         </>
-      )}
+      );
 
-      {chapter.kind === "sources" && <SourcesList />}
-    </section>
-  );
+    case "sources":
+      return <SourcesList />;
+
+    default:
+      return null;
+  }
 }
 
-// Until Phase 4 makes the diagram sticky, each step shows its static
-// diagram inline, with the step summary as a visible caption. The SVG is
-// labelled by that caption rather than repeating it in aria-label, so a
-// screen reader hears it once.
-function StepFigure({ id, state }: { id: string; state: DiagramState }) {
-  const captionId = `${id}-caption`;
-  return (
-    <figure className="mt-10 max-w-[34rem]">
-      <Diagram state={state} labelledBy={captionId} />
-      <figcaption id={captionId} className="mt-4 text-sm text-ink-muted">
-        {state.summary}
-      </figcaption>
-    </figure>
-  );
-}
-
-function ScenarioReading({ scenario }: { scenario: Scenario }) {
+function ScenarioText({ scenario }: { scenario: Scenario }) {
   // Icon + text, never colour alone, for the outcome.
   const Icon = scenario.outcome === "declined" ? CircleX : Clock;
   const outcomeText =
@@ -157,7 +198,10 @@ function ScenarioReading({ scenario }: { scenario: Scenario }) {
   const tone = scenario.outcome === "declined" ? "text-danger" : "text-pending";
 
   return (
-    <article aria-labelledby={`scenario-${scenario.id}`}>
+    <article
+      aria-labelledby={`scenario-${scenario.id}`}
+      className="max-w-measure"
+    >
       <p className="font-mono text-xs tracking-widest text-ink-muted uppercase">
         {scenario.label}
       </p>
@@ -171,14 +215,13 @@ function ScenarioReading({ scenario }: { scenario: Scenario }) {
         <Icon aria-hidden="true" className="size-5" />
         {outcomeText}
       </p>
-      <div className="mt-4 grid gap-4">
+      <div className="mt-4 grid gap-4 text-lg">
         {scenario.body.map((paragraph, i) => (
           <p key={i}>
             <RichText paragraph={paragraph} />
           </p>
         ))}
       </div>
-      <StepFigure id={`diagram-${scenario.id}`} state={scenario.diagram} />
     </article>
   );
 }

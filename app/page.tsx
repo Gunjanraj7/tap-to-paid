@@ -1,26 +1,40 @@
-import { Fragment } from "react";
-import { ChapterReading } from "@/components/story/chapter-reading";
+import { ChapterBlock } from "@/components/story/chapter-block";
 import { GlossaryList } from "@/components/story/glossary-list";
+import { ScrollStory } from "@/components/story/scroll-story";
 import { TextLink } from "@/components/ui/text-link";
 import { story } from "@/lib/story";
 
-// Phase 2: a plain reading view of the final copy, straight from lib/story.ts,
-// for content review. No diagram or animation yet (Phases 3–5).
+// The story: chapters with a diagram scroll past the sticky diagram; the
+// glossary and sources follow as ordinary full-width sections. The page
+// itself is a server component: only the scroll engine ships as client JS.
 export default function StoryPage() {
   return (
     <main className="flex-1 px-gutter">
-      <div className="mx-auto max-w-page pt-10 pb-section">
-        <p className="font-mono text-xs tracking-widest text-ink-muted uppercase">
-          Reading view · Phase 2 of 8 ·{" "}
-          <TextLink href="/making-of">Making-of</TextLink>
-        </p>
+      <div className="mx-auto max-w-page pb-section">
+        <ScrollStory>
+          {story.map(
+            (chapter, index) =>
+              chapter.diagram && (
+                <ChapterBlock
+                  key={chapter.id}
+                  chapter={chapter}
+                  index={index}
+                />
+              ),
+          )}
+        </ScrollStory>
 
-        {story.map((chapter, index) => (
-          <Fragment key={chapter.id}>
-            {chapter.kind === "sources" && <GlossaryList />}
-            <ChapterReading chapter={chapter} index={index} />
-          </Fragment>
-        ))}
+        <GlossaryList />
+        {story.map(
+          (chapter, index) =>
+            !chapter.diagram && (
+              <ChapterBlock key={chapter.id} chapter={chapter} index={index} />
+            ),
+        )}
+
+        <p className="border-t border-rule pt-10">
+          <TextLink href="/making-of">How this explainer was made</TextLink>
+        </p>
       </div>
     </main>
   );
