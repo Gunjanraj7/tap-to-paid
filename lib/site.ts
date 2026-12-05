@@ -6,10 +6,11 @@ export const site = {
   description:
     "A scroll-driven interactive story that follows a single ₹20 chai payment from your phone, through the banks and the UPI network, and back to a “Paid ✓” screen.",
   author: {
-    // TODO(owner): replace placeholders with your real name and links.
-    name: "Your Name",
-    portfolioUrl: "#",
-    githubUrl: "https://github.com/",
+    name: "Gunjanraj",
+    // No portfolio site yet: the footer shows "Part of my portfolio" as
+    // plain text until this is set to a URL.
+    portfolioUrl: null as string | null,
+    githubUrl: "https://github.com/Gunjanraj7",
   },
   disclaimer:
     "Independent explainer. Not affiliated with NPCI or any bank or app.",

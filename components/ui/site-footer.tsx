@@ -14,9 +14,13 @@ export function SiteFooter() {
           <span aria-hidden="true" className="hidden sm:inline">
             ·
           </span>
-          <TextLink href={site.author.portfolioUrl}>
-            Part of my portfolio
-          </TextLink>
+          {site.author.portfolioUrl ? (
+            <TextLink href={site.author.portfolioUrl}>
+              Part of my portfolio
+            </TextLink>
+          ) : (
+            <span>Part of my portfolio</span>
+          )}
           <span aria-hidden="true">·</span>
           <TextLink href={site.author.githubUrl}>GitHub</TextLink>
         </div>

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: { title: "The making of Tap to Paid", description },
 };
 
-// Shared case-study order across the portfolio series (SPEC §6).
+// The case-study order shared by every project in the portfolio series.
 const sections = [
   { id: "overview", label: "Overview" },
   { id: "problem", label: "Problem" },
