@@ -9,7 +9,7 @@ import { story } from "@/lib/story";
 // itself is a server component: only the scroll engine ships as client JS.
 export default function StoryPage() {
   return (
-    <main className="flex-1 px-gutter">
+    <main id="main" className="flex-1 px-gutter">
       <div className="mx-auto max-w-page pb-section">
         <ScrollStory>
           {story.map(

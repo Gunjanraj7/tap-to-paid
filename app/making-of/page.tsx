@@ -21,10 +21,13 @@ import { glossary } from "@/lib/glossary";
 import { sourceOrder } from "@/lib/sources";
 import { steps, story } from "@/lib/story";
 
+const description =
+  "Case study: how Tap to Paid was fact-checked, storyboarded, designed and engineered.";
+
 export const metadata: Metadata = {
   title: "Making of",
-  description:
-    "Case study: how Tap to Paid was fact-checked, storyboarded, designed and engineered.",
+  description,
+  openGraph: { title: "The making of Tap to Paid", description },
 };
 
 // Shared case-study order across the portfolio series (SPEC §6).
@@ -60,7 +63,7 @@ const facts = [
 
 export default function MakingOfPage() {
   return (
-    <main className="flex-1 px-gutter">
+    <main id="main" className="flex-1 px-gutter">
       <div className="mx-auto max-w-page pb-section">
         <header className="pt-16 pb-12 md:pt-24 md:pb-16">
           <p className="font-mono text-xs tracking-widest text-accent-ink uppercase">
@@ -264,7 +267,7 @@ export default function MakingOfPage() {
                   },
                   {
                     lead: "Stills as well as motion.",
-                    text: "The same code draws any step as a still. The storyboard uses that, and so does reduced motion.",
+                    text: "The same code draws any step as a still. The storyboard uses that, and so does reduced motion: the diagram cross-fades between stills instead of moving.",
                   },
                 ]}
               />
@@ -405,6 +408,10 @@ export default function MakingOfPage() {
                 wide
                 items={[
                   {
+                    lead: "Reduce motion, two ways.",
+                    text: "The story follows the system setting, and a switch in the header overrides it on any device. With it on, the diagram cross-fades between stills of each step, and the replay steps through them.",
+                  },
+                  {
                     lead: "Real text.",
                     text: "Every word of the story is DOM text, rendered on the server. Each diagram step has a written summary for screen readers.",
                   },
@@ -473,6 +480,10 @@ export default function MakingOfPage() {
                   {
                     lead: "position: sticky over JavaScript pinning.",
                     text: "The diagram stays in normal flow and releases on its own at the glossary, with nothing measuring the page. On phones it is a panel at the top; on desktop, a column on the right.",
+                  },
+                  {
+                    lead: "Stills over slower motion.",
+                    text: "Reduced motion doesn’t just slow the packet down; it removes the travel. Each step shows its finished state, so the story stays complete without anything moving across the screen.",
                   },
                   {
                     lead: "A what-if switcher over extra scroll steps.",

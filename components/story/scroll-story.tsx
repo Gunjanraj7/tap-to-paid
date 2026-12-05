@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  MotionConfig,
   motion,
   useMotionValueEvent,
   useScroll,
@@ -19,6 +18,8 @@ import {
   type ReactNode,
 } from "react";
 import { LiveDiagram } from "@/components/diagram/live-diagram";
+import { StillDiagram } from "@/components/diagram/still-diagram";
+import { useReducedMotion } from "@/components/motion/motion-preference";
 import { steps, type Step } from "@/lib/story";
 
 /*
@@ -70,6 +71,7 @@ export const useDiagramOverride = () => use(OverrideContext);
 
 export function ScrollStory({ children }: { children: ReactNode }) {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const rawProgress = useRef<number[]>([]);
@@ -137,31 +139,40 @@ export function ScrollStory({ children }: { children: ReactNode }) {
   const taken = overrides[active] ?? null;
 
   return (
-    // "user": respect the OS reduced-motion setting for time-based
-    // animations. The full reduced-motion mode arrives in Phase 7.
-    <MotionConfig reducedMotion="user">
-      <StoryScrollContext value={context}>
-        <ActiveStepContext value={active}>
-          <OverrideContext value={setOverride}>
-            <div
-              ref={containerRef}
-              data-scroll-story
-              className="lg:grid lg:grid-cols-2 lg:gap-x-gutter xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
-            >
-              {/* Sticky diagram: top of the screen on phones, right column on
+    <StoryScrollContext value={context}>
+      <ActiveStepContext value={active}>
+        <OverrideContext value={setOverride}>
+          <div
+            ref={containerRef}
+            data-scroll-story
+            className="lg:grid lg:grid-cols-2 lg:gap-x-gutter xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]"
+          >
+            {/* Sticky diagram: top of the screen on phones, right column on
               desktop. position: sticky keeps it in normal flow, so it
-              releases by itself when the story ends. */}
-              <div className="sticky top-0 z-10 -mx-gutter border-b border-rule bg-paper px-gutter lg:col-start-2 lg:row-start-1 lg:mx-0 lg:h-svh lg:self-start lg:border-b-0 lg:px-0">
-                <div className="flex h-[46svh] max-h-[26rem] flex-col pt-3 pb-2 lg:h-full lg:max-h-none lg:justify-center lg:py-10">
-                  <StepMeter
-                    index={active}
-                    label={
-                      taken
-                        ? `${step.navLabel} · ${taken.step.navLabel}`
-                        : step.navLabel
-                    }
-                    overall={overall}
+              releases by itself when the story ends. On phones the panel
+              is at least 20.5rem tall: on a 640px screen that keeps the
+              diagram's 11px labels above 10px. Keep in step with the
+              scroll-padding rule in globals.css. */}
+            <div className="sticky top-0 z-10 -mx-gutter border-b border-rule bg-paper px-gutter lg:col-start-2 lg:row-start-1 lg:mx-0 lg:h-svh lg:self-start lg:border-b-0 lg:px-0">
+              <div className="flex h-[max(46svh,20.5rem)] max-h-[26rem] flex-col pt-3 pb-2 lg:h-full lg:max-h-none lg:justify-center lg:py-10">
+                <StepMeter
+                  index={active}
+                  label={
+                    taken
+                      ? `${step.navLabel} · ${taken.step.navLabel}`
+                      : step.navLabel
+                  }
+                  overall={overall}
+                />
+                {/* Reduced motion: stills that cross-fade per step, in place
+                      of the packet travelling with scroll. */}
+                {reduced ? (
+                  <StillDiagram
+                    step={taken?.step ?? step}
+                    // The 320/290 aspect is the diagram's viewBox.
+                    className="min-h-0 w-full flex-1 lg:aspect-[320/290] lg:h-auto lg:max-h-[calc(100svh-9rem)] lg:flex-none"
                   />
+                ) : (
                   <LiveDiagram
                     step={taken?.step ?? step}
                     progress={taken?.progress ?? progress}
@@ -169,15 +180,15 @@ export function ScrollStory({ children }: { children: ReactNode }) {
                     scene={taken ? `player-${active}` : "scroll"}
                     className="min-h-0 w-full flex-1 lg:h-auto lg:max-h-[calc(100svh-9rem)] lg:flex-none"
                   />
-                </div>
+                )}
               </div>
-
-              <div className="lg:col-start-1 lg:row-start-1">{children}</div>
             </div>
-          </OverrideContext>
-        </ActiveStepContext>
-      </StoryScrollContext>
-    </MotionConfig>
+
+            <div className="lg:col-start-1 lg:row-start-1">{children}</div>
+          </div>
+        </OverrideContext>
+      </ActiveStepContext>
+    </StoryScrollContext>
   );
 }
 

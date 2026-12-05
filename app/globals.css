@@ -160,12 +160,13 @@
     color: var(--color-ink);
   }
 
-  /* On phones the story's diagram is pinned over the top ~46% of the screen.
+  /* On phones the story's diagram is pinned over the top ~46% of the screen
+     (at least 20.5rem; see the sticky panel in scroll-story.tsx).
      Scroll padding keeps keyboard focus and #anchor jumps below it, so a
      focused link is never hidden behind the diagram (WCAG 2.4.11). */
   @media (width < 64rem) {
     html:has([data-scroll-story]) {
-      scroll-padding-top: calc(min(46svh, 26rem) + 1rem);
+      scroll-padding-top: calc(min(max(46svh, 20.5rem), 26rem) + 1rem);
     }
   }
 

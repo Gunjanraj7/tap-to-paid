@@ -25,13 +25,14 @@ type DiagramProps = {
    * figcaption). Without it, the step summary becomes the aria-label.
    */
   labelledBy?: string;
+  /** Sizing classes; defaults to h-auto (scale with the width). */
   className?: string;
 };
 
 /**
  * The diagram for one step as a still image: a pure function of its state,
- * with no hooks or effects. Used for storyboard frames and, later, the
- * reduced-motion mode. The scroll-driven version is LiveDiagram; both share
+ * with no hooks or effects. Used for the storyboard frames on /making-of and
+ * for the reduced-motion mode of the story. The scroll-driven version is LiveDiagram; both share
  * the same layers, layout and timing rules, so a still at progress 0.4 matches
  * the animation at 0.4.
  */
@@ -39,7 +40,7 @@ export function Diagram({
   state,
   progress = 1,
   labelledBy,
-  className = "",
+  className = "h-auto",
 }: DiagramProps) {
   const visible = new Set(state.visible);
   const active = new Set(state.active);
@@ -71,7 +72,7 @@ export function Diagram({
       role="img"
       aria-label={labelledBy ? undefined : state.summary}
       aria-labelledby={labelledBy}
-      className={`block h-auto w-full overflow-visible font-sans ${className}`}
+      className={`block w-full overflow-visible font-sans ${className}`}
     >
       <g transform={`translate(0 ${cameraOffset(state.visible)})`}>
         <Roads visible={visible} />

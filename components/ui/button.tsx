@@ -6,7 +6,7 @@ import type { ComponentProps } from "react";
 // global :focus-visible ring.
 
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill font-medium transition-colors duration-(--duration-fast) disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-pill font-medium disabled:cursor-not-allowed disabled:opacity-50";
 
 export const buttonStyles = {
   primary: `${base} bg-ink px-5 text-paper hover:bg-network`,
