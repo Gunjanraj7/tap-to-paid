@@ -1,5 +1,5 @@
-// A live view of the design tokens. Used on the Phase 1 placeholder page and
-// intended for reuse in the /making-of "Design" section (Phase 6).
+// A live view of the design tokens, rendered from the real Tailwind classes.
+// Shown in the /making-of "Design" section, under its h2.
 //
 // Class names are written out in full (not built from strings) because
 // Tailwind only generates classes it can find literally in the source.
@@ -73,22 +73,13 @@ const swatches: readonly Swatch[] = [
   { token: "pending", className: "bg-pending", role: "Pending state" },
 ];
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="font-mono text-xs tracking-widest text-accent-ink uppercase">
-      {children}
-    </p>
-  );
-}
-
 export function TokenSpecimen() {
   return (
     <div className="grid gap-16">
       <section aria-labelledby="specimen-type">
-        <Eyebrow>Tokens</Eyebrow>
-        <h2 id="specimen-type" className="mt-3 text-display-md font-medium">
+        <h3 id="specimen-type" className="text-display-md font-medium">
           Type scale
-        </h2>
+        </h3>
         <dl className="mt-8 grid gap-6">
           {typeSamples.map(({ token, className, sample }) => (
             <div
@@ -103,10 +94,9 @@ export function TokenSpecimen() {
       </section>
 
       <section aria-labelledby="specimen-colour">
-        <Eyebrow>Tokens</Eyebrow>
-        <h2 id="specimen-colour" className="mt-3 text-display-md font-medium">
-          Colour
-        </h2>
+        <h3 id="specimen-colour" className="text-display-md font-medium">
+          Colour tokens
+        </h3>
         <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {swatches.map(({ token, className, role }) => (
             <li key={token} className="grid content-start gap-2">
