@@ -4,7 +4,7 @@
 
 A scroll-driven interactive story that follows one ₹20 UPI payment from your phone, through two banks and the UPI network, and back to a “Paid ✓” screen.
 
-**Live:** _link added after deploy_ · **Case study:** `/making-of` on the live site
+**Live:** [tap-to-paid.vercel.app](https://tap-to-paid.vercel.app) · **Case study:** [tap-to-paid.vercel.app/making-of](https://tap-to-paid.vercel.app/making-of)
 
 ![The ₹20 packet travelling through the diagram as the reader scrolls: the app asks the network who it is paying, the PIN goes to your bank, and ₹20 leaves your account.](docs/media/journey.gif)
 
@@ -40,7 +40,7 @@ UPI is used by everyone and understood by few. Paying takes a scan and a PIN; ev
 
 **Diagram system.** One 320 × 290 coordinate space, sized so one unit is one pixel on a 360px phone. Nodes and labels are placed by hand; connectors are quadratic Béziers. The same layers draw both the live diagram and the static frames used in the case study.
 
-The full case study (storyboard, motion principles, design system, architecture diagram) is at `/making-of`.
+The full case study (storyboard, motion principles, design system, architecture diagram) is at [/making-of](https://tap-to-paid.vercel.app/making-of).
 
 ## Accuracy
 
@@ -70,7 +70,7 @@ Measured on a local production build with Chrome (phone profile: slow 4G, 4× CP
 | Total blocking time              | ≈ 300 ms        | 0 ms    |
 | Scrolling the whole story        | 57 fps (4× CPU) | 60 fps  |
 
-_Lighthouse scores on the live site: to be added after deploy._
+_Lighthouse scores for the live site: to be added._
 
 ## Decisions and trade-offs
 
