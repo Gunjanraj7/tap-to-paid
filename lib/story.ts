@@ -723,6 +723,20 @@ export const story: readonly Chapter[] = [
   },
 ];
 
+/**
+ * The closing card after the quiz. Not a chapter: it has no diagram step
+ * and no sources, because it only restates what the chapters already said.
+ */
+export const ending = {
+  eyebrow: "The end",
+  // No-break space: “Paid ✓” must never split across two lines.
+  title: "Now you know what “Paid\u00a0✓” means.",
+  body: [
+    p`Five players, a few seconds, and the banks settle up later. Next time you scan to pay for chai, you’ll know the trip your ₹20 takes.`,
+    p`Know someone who pays with a scan every day? Send it their way.`,
+  ],
+} as const;
+
 /* ------------------------------------------------------------------ */
 /* Helpers + load-time checks                                          */
 /* ------------------------------------------------------------------ */

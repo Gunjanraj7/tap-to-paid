@@ -171,9 +171,10 @@
   }
 
   /* One visible focus style for every control (WCAG 2.4.7). Network blue is
-     ≥3:1 against both paper and the orange accent. */
+     ≥3:1 against both paper and the orange accent. A dark panel sets
+     --focus-ring to a colour that shows on it (orange on ink). */
   :focus-visible {
-    outline: 3px solid var(--color-network);
+    outline: 3px solid var(--focus-ring, var(--color-network));
     outline-offset: 3px;
   }
 }

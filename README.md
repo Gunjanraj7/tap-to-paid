@@ -15,6 +15,7 @@ A scroll-driven interactive story that follows one ₹20 UPI payment from your p
 - **“What if…?” switcher.** Wrong PIN, not enough balance, or a bank that doesn’t respond: the payment replays and breaks at the right point, with what happens next.
 - **Glossary cards.** Every technical term opens a short definition in place, by tap, click, keyboard or hover.
 - **Ticking balances and a quiz.** Counters move with the money; three questions check the key ideas.
+- **An ending, not a dead end.** A closing panel to share the story (the phone’s share sheet, or copy the link), go back to the start, or read how it was made.
 
 ![Three phone screens: the name lookup travelling to the chaiwala’s bank, both sides notified after payment, and a pending payment in the what-if.](docs/media/phone-steps.png)
 

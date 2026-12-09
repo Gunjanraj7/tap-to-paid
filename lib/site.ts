@@ -12,6 +12,8 @@ export const site = {
     portfolioUrl: null as string | null,
     githubUrl: "https://github.com/Gunjanraj7",
   },
+  /** Shown near the top of the story, for readers who came for the craft. */
+  makingOfPrompt: "Here for the design and code?",
   disclaimer:
     "Independent explainer. Not affiliated with NPCI or any bank or app.",
 } as const;

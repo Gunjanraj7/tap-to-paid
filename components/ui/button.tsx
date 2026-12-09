@@ -11,6 +11,10 @@ const base =
 export const buttonStyles = {
   primary: `${base} bg-ink px-5 text-paper hover:bg-network`,
   secondary: `${base} border border-ink-muted bg-paper px-4 text-ink hover:bg-paper-deep`,
+  /** On an ink panel: orange fill, ink text (5.9:1). */
+  inverse: `${base} bg-accent px-5 text-ink hover:bg-paper`,
+  /** On an ink panel: paper outline and text. */
+  inverseSecondary: `${base} border border-paper px-4 text-paper hover:bg-paper hover:text-ink`,
   /** Toggle/segmented items; Radix sets data-state="on" when selected. */
   toggle: `${base} border border-ink-muted bg-paper px-4 font-mono text-xs text-ink hover:bg-paper-deep data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-paper`,
 } as const;

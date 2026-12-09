@@ -1,6 +1,8 @@
 import { Quiz } from "@/components/interactive/quiz";
 import { Replay } from "@/components/interactive/replay";
 import { WhatIf } from "@/components/interactive/what-if";
+import { TextLink } from "@/components/ui/text-link";
+import { site } from "@/lib/site";
 import { nodes, stepIndex, type Chapter, type DiagramState } from "@/lib/story";
 import { RichText } from "./rich-text";
 import { StepBlock } from "./scroll-story";
@@ -79,6 +81,18 @@ export function ChapterBlock({ chapter, index }: ChapterBlockProps) {
 /** The parts only some kinds of chapter have. */
 function ChapterExtras({ chapter }: { chapter: Chapter }) {
   switch (chapter.kind) {
+    // On phones the header has no room for "Making of" next to the
+    // reduce-motion switch, so the case study is offered here instead.
+    case "hook":
+      return (
+        <p className="mt-6 max-w-measure text-ink-muted sm:hidden">
+          {site.makingOfPrompt}{" "}
+          <TextLink href="/making-of" className="text-ink">
+            See how it was made
+          </TextLink>
+        </p>
+      );
+
     case "cast":
       return (
         <dl className="mt-10 grid max-w-measure gap-6">

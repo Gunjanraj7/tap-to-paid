@@ -1,6 +1,7 @@
 import { ChapterBlock } from "@/components/story/chapter-block";
 import { GlossaryList } from "@/components/story/glossary-list";
 import { ScrollStory } from "@/components/story/scroll-story";
+import { StoryEnding } from "@/components/story/story-ending";
 import { TextLink } from "@/components/ui/text-link";
 import { story } from "@/lib/story";
 
@@ -24,6 +25,7 @@ export default function StoryPage() {
           )}
         </ScrollStory>
 
+        <StoryEnding />
         <GlossaryList />
         {story.map(
           (chapter, index) =>

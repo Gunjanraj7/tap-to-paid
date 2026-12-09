@@ -40,6 +40,7 @@ const pairs = [
   ["ink", "accent", TEXT, "ink text on the orange packet"],
   ["paper", "ink", TEXT, "inverse text"],
   ["accent", "ink", GRAPHIC, "orange packet on ink"],
+  ["accent", "ink", TEXT, "orange text and focus ring on the ink ending panel"],
   ["network", "accent", GRAPHIC, "focus ring on orange"],
   ["network", "paper", GRAPHIC, "focus ring on paper"],
   ["paper", "network", GRAPHIC, "hub marks on the network node"],
